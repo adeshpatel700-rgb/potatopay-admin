@@ -4,7 +4,7 @@ import { Bell, LogOut, Search } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api-client";
-import { useAdminSession } from "@/components/AdminAuthGate";
+import { useAdminSession, useAdminSignOut } from "@/components/AdminAuthGate";
 
 /**
  * The bar the console never had.
@@ -25,6 +25,7 @@ export function AdminTopbar() {
 function AuthenticatedAdminTopbar({ pathname }: { pathname: string }) {
   const router = useRouter();
   const session = useAdminSession();
+  const signOut = useAdminSignOut();
   const [query, setQuery] = useState("");
   const [counts, setCounts] = useState<{ kycReview: number; bankReview: number; support: number; stuckTransfers: number } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -99,7 +100,7 @@ function AuthenticatedAdminTopbar({ pathname }: { pathname: string }) {
             <div className="user-menu">
               <button
                 type="button"
-                onClick={() => { void apiRequest("/v1/auth/logout", { method: "POST" }).catch(() => undefined).then(() => router.replace("/")); }}
+                onClick={() => { setMenuOpen(false); void signOut(); }}
               >
                 <LogOut size={14} />Sign out
               </button>

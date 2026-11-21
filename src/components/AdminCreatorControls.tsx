@@ -1,12 +1,12 @@
 "use client";
 
-import { AlertTriangle, Ban, CheckCircle2, CircleSlash, Link2, PauseCircle, PlayCircle, RefreshCw, RotateCcw, Wallet, X } from "lucide-react";
+import { AlertTriangle, Ban, CheckCircle2, CircleSlash, Link2, PauseCircle, PlayCircle, RefreshCw, RotateCcw, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "@/lib/api-client";
 import { timeLabel } from "./admin-shared";
 
 /**
- * The four switches an administrator has over one creator account.
+ * The three switches an administrator has over one creator account.
  *
  * Kept separate from the directory table because these are the only actions in
  * the console that change what a creator can do rather than what we know about
@@ -27,7 +27,6 @@ export type CreatorRestrictions = {
 type AdminAction =
   | "pause_plan" | "resume_plan"
   | "hold_page" | "release_page"
-  | "hold_payouts" | "release_payouts"
   | "deactivate" | "reactivate";
 
 type EventRow = { id: string; action: string; reason: string | null; actor: string | null; createdAt: string };
@@ -41,7 +40,7 @@ type SettlementState = {
   syncedAt: string | null;
 };
 
-const RESTRICTING: ReadonlySet<AdminAction> = new Set(["pause_plan", "hold_page", "hold_payouts", "deactivate"]);
+const RESTRICTING: ReadonlySet<AdminAction> = new Set(["pause_plan", "hold_page", "deactivate"]);
 
 
 function daysSince(value: string) {
@@ -272,14 +271,6 @@ export default function AdminCreatorControls({
       off: { action: "release_page", label: "Release page", icon: PlayCircle },
     },
     {
-      key: "payouts",
-      label: "Settlements",
-      active: restrictions.payoutsHeldAt,
-      consequence: "No payouts requested or processed. Tip page stays live and keeps earning.",
-      on: { action: "hold_payouts", label: "Hold settlements", icon: Wallet },
-      off: { action: "release_payouts", label: "Release settlements", icon: PlayCircle },
-    },
-    {
       key: "account",
       label: "Account",
       active: restrictions.deactivatedAt,
@@ -326,7 +317,7 @@ export default function AdminCreatorControls({
         </label>
 
         {/*
-          Settlement readiness is not one of the four switches below: nothing
+          Settlement readiness is not one of the three switches below: nothing
           here changes it, and an operator cannot grant it. It is Razorpay's
           answer, and it is the single thing that decides whether this creator's
           tip page can take money at all — so it sits above the controls rather

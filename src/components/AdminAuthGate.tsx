@@ -2,11 +2,12 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { ApiRequestError, apiRequest } from "@/lib/api-client";
+import { ApiRequestError, apiRequest, onUnauthorized } from "@/lib/api-client";
 
 export type AdminSession = { id: string; role: "creator" | "admin"; username: string; displayName: string; email: string | null };
 type AuthResponse = { authenticated: boolean; creator: AdminSession };
 const SessionContext = createContext<AdminSession | null>(null);
+const SignOutContext = createContext<() => Promise<void>>(async () => undefined);
 const BYPASS = process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_ADMIN_AUTH_BYPASS === "true";
 const LOCAL_SESSION: AdminSession = { id: "local-admin", role: "admin", username: "local-admin", displayName: "Local administrator", email: null };
 
@@ -14,6 +15,11 @@ export function useAdminSession(): AdminSession {
   const value = useContext(SessionContext);
   if (!value) throw new Error("useAdminSession must be used inside AdminAuthGate.");
   return value;
+}
+
+/** Ends the session and returns the gate to signed-out, then shows /login. */
+export function useAdminSignOut(): () => Promise<void> {
+  return useContext(SignOutContext);
 }
 
 /**
@@ -38,6 +44,24 @@ export function AdminAuthGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<"checking" | "allowed" | "denied" | "unauthenticated" | "error">(BYPASS ? "allowed" : "checking");
   const [session, setSession] = useState<AdminSession | null>(BYPASS ? LOCAL_SESSION : null);
   const [detail, setDetail] = useState("");
+
+  // Leaving /login (after signing in) must re-check before anything renders.
+  // Without this the first frame shows whatever the gate last held — the
+  // signed-out screen, or a previous operator's session.
+  const [wasLoginPage, setWasLoginPage] = useState(isLoginPage);
+  if (wasLoginPage !== isLoginPage) {
+    setWasLoginPage(isLoginPage);
+    if (!isLoginPage && !BYPASS) setState("checking");
+  }
+
+  const signOut = useCallback(async () => {
+    await apiRequest("/v1/auth/logout", { method: "POST" }).catch(() => undefined);
+    if (!BYPASS) {
+      setSession(null);
+      setState("unauthenticated");
+    }
+    router.replace("/login");
+  }, [router]);
 
   const check = useCallback(async () => {
     if (BYPASS || isLoginPage) return;
@@ -67,6 +91,17 @@ export function AdminAuthGate({ children }: { children: ReactNode }) {
     const timer = window.setTimeout(() => void check(), 0);
     return () => window.clearTimeout(timer);
   }, [check]);
+
+  // Any admin call that comes back 401 means the session expired or was
+  // revoked mid-use. Not subscribed on /login, so it cannot loop there.
+  useEffect(() => {
+    if (BYPASS || isLoginPage) return;
+    return onUnauthorized(() => {
+      setSession(null);
+      setState("unauthenticated");
+      router.replace("/login");
+    });
+  }, [isLoginPage, router]);
 
   // The login page cannot sit behind the gate that sends people to it.
   if (isLoginPage) return <>{children}</>;
@@ -109,5 +144,5 @@ export function AdminAuthGate({ children }: { children: ReactNode }) {
     );
   }
 
-  return session ? <SessionContext.Provider value={session}>{children}</SessionContext.Provider> : null;
+  return session ? <SessionContext.Provider value={session}><SignOutContext.Provider value={signOut}>{children}</SignOutContext.Provider></SessionContext.Provider> : null;
 }

@@ -5,10 +5,10 @@
 
 import Link from "next/link";
 import { Activity, BarChart3, ClipboardCheck, FileClock, Landmark, LifeBuoy, LineChart, LogOut, Menu, Receipt, RefreshCw, Settings, ShieldAlert, TicketPercent, UserCog, Users, UsersRound, Webhook, X } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { apiRequest } from "@/lib/api-client";
-import { useAdminSession } from "@/components/AdminAuthGate";
+import { useAdminSession, useAdminSignOut } from "@/components/AdminAuthGate";
 
 /**
  * The console's information architecture, grouped by what an operator is
@@ -82,7 +82,7 @@ const NAV: NavGroup[] = [
 ];
 
 function NavContent({ close }: { close?: () => void }) {
-  const pathname = usePathname(); const router = useRouter(); const session = useAdminSession(); const [busy, setBusy] = useState(false);
+  const pathname = usePathname(); const session = useAdminSession(); const signOut = useAdminSignOut(); const [busy, setBusy] = useState(false);
   /**
    * Queue sizes, refetched when the route changes.
    *
@@ -96,7 +96,7 @@ function NavContent({ close }: { close?: () => void }) {
     void apiRequest<NavCounts>("/v1/admin/nav-counts").then((response) => { if (active) setCounts(response); }).catch(() => undefined);
     return () => { active = false; };
   }, [pathname]);
-  async function logout() { setBusy(true); await apiRequest("/v1/auth/logout", { method: "POST" }).catch(() => undefined); router.replace("/"); }
+  async function logout() { setBusy(true); await signOut(); }
   return <>
     {/* The real mascot, not the emoji stand-in it shipped with. */}
     <div className="brand"><span className="brand-mark"><img src="/logo.png" alt="" width={30} height={30} /></span><div><strong>Potatopay</strong><small>Admin console</small></div></div>

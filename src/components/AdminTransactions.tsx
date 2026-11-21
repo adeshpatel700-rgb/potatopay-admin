@@ -1,8 +1,9 @@
 "use client";
 
 import { AlertTriangle, ArrowDownToLine, Coins, Download, Receipt, RefreshCw, Wallet } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { fetchWithTimeout, getApiUrl } from "@/lib/api-client";
+import { fetchWithTimeout, getApiUrl, reportUnauthorized } from "@/lib/api-client";
 import { PageHead, Pager, StatRow, rupees, statusClass, timeLabel, useResource } from "./admin-shared";
 
 type Row = {
@@ -24,15 +25,35 @@ const TRANSFERS = [
   { value: "failed", label: "Transfer failed" },
 ];
 
+/** The calendar date in India, which is the date an operator means by "today". */
+function istDate(value: Date): string {
+  // Assembled from parts rather than trusting a locale's pattern to be ISO.
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(value);
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
 export default function AdminTransactions() {
+  // The topbar search lands here as /transactions?q=…; it has to seed the
+  // filter, and searching again from the topbar while already here has to
+  // replace it.
+  const urlQuery = useSearchParams().get("q") ?? "";
+  const [seenUrlQuery, setSeenUrlQuery] = useState(urlQuery);
   const [offset, setOffset] = useState(0);
   const [status, setStatus] = useState("");
   const [transfer, setTransfer] = useState("");
-  const [query, setQuery] = useState("");
-  const [applied, setApplied] = useState("");
+  const [query, setQuery] = useState(urlQuery);
+  const [applied, setApplied] = useState(urlQuery);
+  if (urlQuery !== seenUrlQuery) {
+    setSeenUrlQuery(urlQuery);
+    setQuery(urlQuery);
+    setApplied(urlQuery);
+    setOffset(0);
+  }
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState("");
   const limit = 25;
+  const scope = status || transfer || applied ? "Payments matching these filters" : "All payments";
 
   const { data, loading, error, reload } = useResource<Response>(
     `/v1/admin/transactions?limit=${limit}&offset=${offset}&status=${status}&transfer=${transfer}&q=${encodeURIComponent(applied)}`,
@@ -46,12 +67,13 @@ export default function AdminTransactions() {
       const params = new URLSearchParams({ status, transfer });
       if (applied) params.set("q", applied);
       const response = await fetchWithTimeout(getApiUrl(`/v1/admin/transactions/export?${params.toString()}`), { credentials: "include" });
+      if (response.status === 401) reportUnauthorized();
       if (!response.ok) throw new Error(response.status === 401 ? "Your session has ended. Please sign in again." : "Could not export transactions.");
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = `potatopay-transactions-${new Date().toISOString().slice(0, 10)}.csv`;
+      anchor.download = `potatopay-transactions-${istDate(new Date())}.csv`;
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
@@ -74,15 +96,17 @@ export default function AdminTransactions() {
       {error && <div className="error" role="alert">{error}</div>}
       {exportError && <div className="error" role="alert">{exportError}</div>}
 
+      {/* The totals follow the same filters as the table, so each tile says
+          which set it is adding up. */}
       {data && (
         <StatRow stats={[
-          { label: "Captured payments", value: data.totals.capturedCount.toLocaleString("en-IN"), icon: Receipt },
-          { label: "Gross captured", value: rupees(data.totals.grossPaise), icon: Coins },
-          { label: "Withheld for fees", value: rupees(data.totals.withheldPaise), icon: Wallet },
-          { label: "Transferred to creators", value: rupees(data.totals.transferredPaise), icon: ArrowDownToLine },
+          { label: "Captured payments", value: data.totals.capturedCount.toLocaleString("en-IN"), icon: Receipt, note: scope },
+          { label: "Gross captured", value: rupees(data.totals.grossPaise), icon: Coins, note: scope },
+          { label: "Withheld for fees", value: rupees(data.totals.withheldPaise), icon: Wallet, note: scope },
+          { label: "Transferred to creators", value: rupees(data.totals.transferredPaise), icon: ArrowDownToLine, note: scope },
           // The number that matters: money the platform holds and the creator
           // has not been paid. Coloured only when it is not zero.
-          { label: "Awaiting transfer", value: data.totals.stuckCount.toLocaleString("en-IN"), tone: data.totals.stuckCount > 0 ? "orange" : "green", icon: AlertTriangle },
+          { label: "Awaiting transfer", value: data.totals.stuckCount.toLocaleString("en-IN"), tone: data.totals.stuckCount > 0 ? "orange" : "green", icon: AlertTriangle, note: scope },
         ]} />
       )}
 

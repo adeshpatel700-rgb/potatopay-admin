@@ -94,7 +94,7 @@ export default function AdminRisk() {
               <thead><tr><th>Creator</th><th>Restrictions</th><th>Reason</th></tr></thead>
               <tbody>{data.restrictedAccounts.map((row) => <tr key={row.username}>
                 <td><strong>@{row.username}</strong></td>
-                <td><div className="stack">{row.deactivatedAt && <span className="pill red">Deactivated</span>}{row.planPausedAt && <span className="pill red">Plan paused</span>}{row.pageHeldAt && <span className="pill red">Page held</span>}{row.payoutsHeldAt && <span className="pill orange">Settlements held</span>}</div></td>
+                <td><div className="stack">{row.deactivatedAt && <span className="pill red">Deactivated</span>}{row.planPausedAt && <span className="pill red">Plan paused</span>}{row.pageHeldAt && <span className="pill red">Page held</span>}</div></td>
                 <td><small style={{ color: "var(--muted)" }}>{row.reason ?? "No reason recorded"}</small></td>
               </tr>)}</tbody>
             </table>

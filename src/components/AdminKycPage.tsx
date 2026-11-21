@@ -86,6 +86,9 @@ export default function AdminKycPage() {
   const detailRequestId = useRef(0);
   async function openSubmission(id: string) {
     const token = ++detailRequestId.current;
+    // A reason typed for one creator must never be submitted against the next.
+    setReason("");
+    setNotice("");
     setError("");
     try {
       const detail = await apiRequest<DetailResponse>(`/v1/admin/kyc/${id}`);

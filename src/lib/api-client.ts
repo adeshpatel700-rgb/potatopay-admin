@@ -12,6 +12,29 @@ export class ApiRequestError extends Error {
   constructor(message: string, public readonly status: number) { super(message); this.name = "ApiRequestError"; }
 }
 
+/**
+ * One place that hears "your session is gone".
+ *
+ * Every admin screen fetches through here, so this is where an expired or
+ * revoked session is noticed — not in each page's error banner, where it read
+ * as an ordinary failure and left the operator on a console that could no
+ * longer do anything. The auth gate subscribes and sends them to /login.
+ *
+ * The /v1/auth/* calls are left out: a wrong password on the login form is a
+ * 401 that belongs on that form, and the gate reads /v1/auth/me itself.
+ */
+type UnauthorizedListener = () => void;
+const unauthorizedListeners = new Set<UnauthorizedListener>();
+
+export function onUnauthorized(listener: UnauthorizedListener): () => void {
+  unauthorizedListeners.add(listener);
+  return () => { unauthorizedListeners.delete(listener); };
+}
+
+export function reportUnauthorized(): void {
+  unauthorizedListeners.forEach((listener) => listener());
+}
+
 export async function fetchWithTimeout(
   input: RequestInfo | URL,
   init: RequestInit = {},
@@ -60,6 +83,7 @@ export async function apiRequest<T>(path: `/${string}`, init: RequestInit = {}):
   }
   const payload: unknown = await response.json().catch(() => null);
   if (!response.ok) {
+    if (response.status === 401 && !path.startsWith("/v1/auth/")) reportUnauthorized();
     const message = typeof payload === "object" && payload !== null && "error" in payload && typeof payload.error === "string" ? payload.error : fallbackErrorMessage(response.status);
     throw new ApiRequestError(message, response.status);
   }
