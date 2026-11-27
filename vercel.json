@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://potatopay-adesh.duckdns.org/api/:path*"
+      "destination": "https://api.potatopay.co/api/:path*"
     }
   ]
 }
