@@ -242,7 +242,7 @@ export default function AdminDashboard() {
               period={periodLabel}
             />
             <Kpi
-              label="Superchats"
+              label="Superpotatoes"
               value={String(analytics?.headline.capturedTips ?? 0)}
               icon={Send}
               delta={analytics?.headline.capturedTipsDelta}
