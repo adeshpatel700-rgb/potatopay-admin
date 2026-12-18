@@ -27,7 +27,9 @@ export type CreatorRestrictions = {
 type AdminAction =
   | "pause_plan" | "resume_plan"
   | "hold_page" | "release_page"
-  | "deactivate" | "reactivate";
+  | "deactivate" | "reactivate"
+  | "verify" | "unverify"
+  | "connect_fax" | "disconnect_fax";
 
 type EventRow = { id: string; action: string; reason: string | null; actor: string | null; createdAt: string };
 type SettlementState = {
@@ -68,11 +70,14 @@ export default function AdminCreatorControls({
       requirements: Array<{ field_reference?: string; reason_code?: string; status?: string }>;
     };
     restrictions: CreatorRestrictions;
+    isVerified?: boolean;
+    faxEnabled?: boolean;
   };
   onClose: () => void;
   onChanged: () => void;
 }) {
   const [restrictions, setRestrictions] = useState(creator.restrictions);
+  const [granted, setGranted] = useState({ verified: creator.isVerified === true, fax: creator.faxEnabled === true });
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState<AdminAction | null>(null);
   const [error, setError] = useState("");
@@ -179,10 +184,10 @@ export default function AdminCreatorControls({
     return () => { document.body.style.overflow = previous; };
   }, []);
 
-  async function apply(action: AdminAction) {
+  async function apply(action: AdminAction): Promise<boolean> {
     if (RESTRICTING.has(action) && reason.trim().length < 5) {
       setError("Write a reason of at least 5 characters before restricting an account.");
-      return;
+      return false;
     }
     setBusy(action);
     setError("");
@@ -198,8 +203,10 @@ export default function AdminCreatorControls({
       setConfirmingDeactivate(false);
       await loadEvents();
       onChanged();
+      return true;
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Could not apply that action.");
+      return false;
     } finally {
       setBusy(null);
     }
@@ -433,6 +440,30 @@ export default function AdminCreatorControls({
               </div>
             );
           })}
+        </div>
+
+        {/* Things given to a creator, rather than taken away. */}
+        <div className="control-list">
+          {([
+            { key: "verified", label: "Verified badge", on: granted.verified, note: "Shown beside their handle in the creator dashboard.", give: "verify", take: "unverify", giveLabel: "Give badge", takeLabel: "Remove badge" },
+            { key: "fax", label: "Old Fax Me printer", on: granted.fax, note: "For the one printer behind fax.potatopay.co. Creators connect their own printer from their dashboard, so leave this off for them.", give: "connect_fax", take: "disconnect_fax", giveLabel: "Connect fax", takeLabel: "Disconnect fax" },
+          ] as const).map((item) => (
+            <div className="control-row" key={item.key}>
+              <div className="control-copy">
+                <strong>{item.label}</strong>
+                <span className={`pill ${item.on ? "green" : ""}`}>{item.on ? "On" : "Off"}</span>
+                <small>{item.note}</small>
+              </div>
+              <button
+                type="button"
+                className={`button ${item.on ? "" : "approve"}`}
+                disabled={busy !== null}
+                onClick={() => void apply(item.on ? item.take : item.give).then((ok) => { if (ok) setGranted((current) => ({ ...current, [item.key]: !item.on })); })}
+              >
+                {item.on ? item.takeLabel : item.giveLabel}
+              </button>
+            </div>
+          ))}
         </div>
 
         {/*
