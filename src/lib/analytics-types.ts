@@ -11,7 +11,6 @@ export const SECTIONS = [
   { id: "payments", label: "Payment health" },
   { id: "creators", label: "Creators" },
   { id: "supporters", label: "Supporters" },
-  { id: "plans", label: "Plans" },
   { id: "media", label: "Media" },
   { id: "overlay", label: "Overlay" },
   { id: "compliance", label: "Compliance" },

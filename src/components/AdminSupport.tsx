@@ -262,7 +262,6 @@ export default function AdminSupport() {
                 first thing an operator would otherwise go and look up.
               */}
               <div className="detail-grid">
-                <div className="detail"><label>Plan</label><strong>{detail.creator.plan}</strong></div>
                 <div className="detail"><label>Available balance</label><strong>{formatInr(detail.creator.availablePaise / 100)}</strong></div>
                 <div className="detail"><label>Identity KYC</label><strong>{detail.creator.kycStatus.replaceAll("_", " ")}</strong></div>
                 <div className="detail"><label>Bank account</label><strong>{detail.creator.bankStatus.replaceAll("_", " ")}</strong></div>

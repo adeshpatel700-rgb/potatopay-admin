@@ -262,14 +262,6 @@ export default function AdminCreatorControls({
     off: { action: AdminAction; label: string; icon: typeof PlayCircle };
   }> = [
     {
-      key: "plan",
-      label: "Subscription",
-      active: restrictions.planPausedAt,
-      consequence: "Tip page offline. Remaining term frozen and returned in full on resume.",
-      on: { action: "pause_plan", label: "Pause subscription", icon: PauseCircle },
-      off: { action: "resume_plan", label: "Resume subscription", icon: PlayCircle },
-    },
-    {
       key: "page",
       label: "Tip page",
       active: restrictions.pageHeldAt,

@@ -79,7 +79,7 @@ export default function AdminUsers() {
       <section className="card" style={{ marginTop: 18, padding: 20 }}>
         <strong style={{ display: "flex", alignItems: "center", gap: 8 }}><UserPlus size={16} /> Grant console access</strong>
         <p style={{ marginTop: 8, fontSize: 13, color: "var(--muted)", maxWidth: 620 }}>
-          Paste the creator id of an existing account. Admin access is full access — it can hold pages, pause plans,
+          Paste the creator id of an existing account. Admin access is full access — it can hold pages,
           see full bank account numbers and connect payouts, so grant it to people, not to shared logins.
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 14 }}>

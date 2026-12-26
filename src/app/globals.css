@@ -619,3 +619,11 @@ th { letter-spacing: .12em; }
   .ov-range { flex: 1; }
   .ov-range button { flex: 1; }
 }
+
+/* KYC waiting: shown on every console page until the queue is empty. */
+.kyc-banner { display: flex; align-items: center; gap: 12px; width: min(1256px, calc(100% - 64px)); margin: 20px auto 0; box-sizing: border-box; padding: 12px 16px; border: 1px solid var(--orange-line); border-radius: 10px; background: var(--orange-tint); color: var(--orange); font-size: 14px; line-height: 1.45; }
+.kyc-banner > span { flex: 1; min-width: 0; }
+.kyc-banner strong { font-weight: 700; }
+.kyc-banner .button { flex-shrink: 0; }
+.kyc-banner.late { border-color: var(--red-line); background: var(--red-tint); color: var(--red); }
+@media (max-width: 720px) { .kyc-banner { width: calc(100% - 32px); margin-top: 12px; flex-wrap: wrap; } }

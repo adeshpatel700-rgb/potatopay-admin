@@ -5,7 +5,7 @@ import { RefreshCw, TrendingDown, TrendingUp } from "lucide-react";
 import { apiRequest, formatInr } from "@/lib/api-client";
 import type { Analytics, SectionId } from "@/lib/analytics-types";
 import { SECTIONS } from "@/lib/analytics-types";
-import { AreaChart, BarRow, Donut } from "@/components/AnalyticsCharts";
+import { AreaChart, BarRow } from "@/components/AnalyticsCharts";
 
 const RANGES = [7, 30, 90] as const;
 
@@ -159,8 +159,8 @@ export default function AdminAnalytics() {
           <div className="metric-strip">
             <Metric label="Tips captured" value={rupees(data.headline.grossPaise)} note={`${data.headline.capturedTips} tips`} delta={data.headline.grossDelta} />
             <Metric label="Average tip" value={rupees(data.headline.averageTipPaise)} delta={data.headline.averageTipDelta} />
-            <Metric label="Plan revenue" value={rupees(data.headline.planRevenuePaise)} note="Potatopay's own income" delta={data.headline.planRevenueDelta} />
-            <Metric label="Paying creators" value={String(data.plans.paying)} note={`${data.plans.paidSharePercent}% of all creators`} />
+            <Metric label="Tips" value={data.headline.capturedTips.toLocaleString("en-IN")} note="Captured in this period" delta={data.headline.capturedTipsDelta} />
+            <Metric label="Creators" value={data.creators.total.toLocaleString("en-IN")} note={`${data.creators.newInWindow} new in this period`} delta={data.creators.newDelta} />
           </div>
 
           <nav className="tabs" aria-label="Analytics sections">
@@ -203,8 +203,8 @@ function Section({ id, data }: { id: SectionId; data: Analytics }) {
         </section>
         <div className="metric-grid">
           <Metric label="Gross tips" value={rupees(data.revenue.grossPaise)} note={`vs ${rupees(data.revenue.previousGrossPaise)} prior`} />
-          <Metric label="Plan revenue" value={rupees(data.revenue.planRevenuePaise)} note="Yours, not the creators'" />
-          <Metric label="Total handled" value={rupees(data.revenue.totalHandledPaise)} note="Tips + plans" />
+          <Metric label="Average tip" value={rupees(data.revenue.averageTipPaise)} />
+          <Metric label="Best day" value={data.revenue.bestDay ? rupees(data.revenue.bestDay.grossPaise) : "—"} note={data.revenue.bestDay?.day ?? "No tips yet"} />
           <Metric label="Largest single tip" value={rupees(data.revenue.largestTipPaise)} />
         </div>
         <section className="card">
@@ -286,7 +286,7 @@ function Section({ id, data }: { id: SectionId; data: Analytics }) {
                   <div className="row-body">
                     <strong>{creator.displayName}</strong>
                     <small>
-                      @{creator.username} · {creator.plan} · {creator.tipCount} tips · {creator.sharePercent}% of period
+                      @{creator.username} · {creator.tipCount} tips · {creator.sharePercent}% of period
                     </small>
                   </div>
                   <span className="amount">{rupees(creator.amountPaise)}</span>
@@ -329,43 +329,6 @@ function Section({ id, data }: { id: SectionId; data: Analytics }) {
             </div>
           </div>
           <AreaChart points={series.map((point) => ({ label: point.day, value: point.activeSupporters }))} format={(value) => String(value)} />
-        </section>
-      </>
-    );
-  }
-
-  if (id === "plans") {
-    return (
-      <>
-        <div className="metric-grid">
-          <Metric label="Paying creators" value={String(data.plans.paying)} note={`${data.plans.starter} Starter · ${data.plans.pro} Pro`} />
-          <Metric label="Plan revenue" value={rupees(data.plans.revenuePaise)} delta={data.plans.revenueDelta} />
-          <Metric label="Checkout completion" value={`${data.plans.checkoutCompletionPercent}%`} note={`${data.plans.activationsInWindow} of ${data.plans.ordersInWindow} orders`} />
-          <Metric label="Expiring in 7 days" value={String(data.plans.expiring7d)} note={`${data.plans.expiring30d} within 30`} />
-        </div>
-        <section className="card">
-          <div className="card-title">
-            <div>
-              <h2>Where every creator stands</h2>
-              <p>Lapsed creators paid once and let it run out — a different problem from never paying.</p>
-            </div>
-          </div>
-          <Donut
-            slices={[
-              { label: "Pro", value: data.plans.pro, tone: "blue" },
-              { label: "Starter", value: data.plans.starter, tone: "green" },
-              { label: "Lapsed", value: data.plans.lapsed, tone: "red" },
-              { label: "Never paid", value: data.plans.neverPaid, tone: "grey" },
-            ]}
-          />
-        </section>
-        <section className="card chart-card">
-          <div className="card-title">
-            <div>
-              <h2>Plan revenue per day</h2>
-            </div>
-          </div>
-          <AreaChart points={series.map((point) => ({ label: point.day, value: point.planRevenuePaise }))} format={compact} />
         </section>
       </>
     );
