@@ -6,6 +6,9 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { apiRequest } from "@/lib/api-client";
 
+/** Names listed in the payout banner before it says "and N more". */
+const PAYOUT_NAMES_SHOWN = 5;
+
 type Counts = { kycReview: number; kycOldestAt: string | null; payoutSetup?: string[] };
 type Waiting = { count: number; days: number; payoutSetup: string[] };
 
@@ -24,7 +27,7 @@ function waitingFrom(response: Counts): Waiting {
  * Payouts: identity and bank approved but no Razorpay account yet. The
  * creator's checklist looks finished while their page still cannot take a
  * tip, so this names them until someone connects them from Manage on the
- * Creators page. Not shown on the Creators page itself.
+ * Creators page. Names the first few and counts the rest.
  */
 export function AdminKycBanner() {
   const pathname = usePathname();
@@ -37,7 +40,11 @@ export function AdminKycBanner() {
 
   if (!waiting) return null;
   const showKyc = waiting.count > 0 && !pathname.startsWith("/kyc");
-  const showPayout = waiting.payoutSetup.length > 0 && !pathname.startsWith("/creators");
+  // Shown on the Creators page too, so the list is still there after
+  // opening the first name.
+  const showPayout = waiting.payoutSetup.length > 0;
+  const named = waiting.payoutSetup.slice(0, PAYOUT_NAMES_SHOWN);
+  const more = waiting.payoutSetup.length - named.length;
   if (!showKyc && !showPayout) return null;
 
   const { days } = waiting;
@@ -61,9 +68,10 @@ export function AdminKycBanner() {
           <Landmark size={18} aria-hidden="true" />
           <span>
             <strong>
-              {waiting.payoutSetup.map((username, index) => (
+              {named.map((username, index) => (
                 <span key={username}>{index > 0 && ", "}<Link href={`/creators?q=${encodeURIComponent(username)}`}>@{username}</Link></span>
               ))}
+              {more > 0 && ` and ${more} more`}
               {waiting.payoutSetup.length === 1 ? " has" : " have"} no Razorpay payout account yet
             </strong>
             {" · "}KYC and bank are approved, but they cannot receive tips until payouts are connected from Manage.
